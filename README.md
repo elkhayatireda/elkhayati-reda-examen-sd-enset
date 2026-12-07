@@ -15,6 +15,7 @@ Le parent Maven, le module partagé `common-api`, ainsi que les services bénéf
 - Services techniques : API Gateway réactive, Discovery Service et chatbot MCP.
 - Discovery Service : serveur Eureka autonome sur le port `8761`.
 - Gateway Service : passerelle Spring Cloud Gateway réactive sur le port `8080`, avec routes explicites et résolution `lb://` via Eureka.
+- Config Service : serveur Spring Cloud Config sur le port `8888`, avec fichiers centralisés en mode `native` sous `config-service/src/main/resources/config-repo`.
 - Axon Server : bus événementiel et Event Store ; PostgreSQL ou H2 pour les projections.
 - Frontend : Angular ou React, selon le choix demandé dans la suite de l'examen.
 
@@ -52,6 +53,16 @@ mvn -pl gateway-service spring-boot:run
 ```
 
 La Gateway écoute sur le port `8080`. Elle route les requêtes `GET` vers les query-sides, les commandes `POST`, `PUT`, `PATCH` et `DELETE` vers les command-sides, et `/api/chat` vers le chatbot.
+
+## Services techniques (étape 3/3) : Config Service
+
+Le serveur Config charge les fichiers YAML embarqués dans `config-repo`. Démarre-le après Eureka et avant les applications clientes :
+
+```powershell
+mvn -pl config-service spring-boot:run
+```
+
+Vérifie une configuration avec `http://localhost:8888/gateway-service/default`. La Gateway, le chatbot et les services métier importent leur configuration depuis Config Server de façon optionnelle ; leurs fichiers locaux restent disponibles comme valeurs de repli.
 
 ## Tests du service bénéficiaires
 
