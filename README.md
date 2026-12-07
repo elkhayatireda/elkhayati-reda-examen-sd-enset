@@ -14,6 +14,7 @@ Le parent Maven, le module partagé `common-api`, ainsi que les services bénéf
 - Virements : modules `command-side` et `query-side`.
 - Services techniques : API Gateway réactive, Discovery Service et chatbot MCP.
 - Discovery Service : serveur Eureka autonome sur le port `8761`.
+- Gateway Service : passerelle Spring Cloud Gateway réactive sur le port `8080`, avec routes explicites et résolution `lb://` via Eureka.
 - Axon Server : bus événementiel et Event Store ; PostgreSQL ou H2 pour les projections.
 - Frontend : Angular ou React, selon le choix demandé dans la suite de l'examen.
 
@@ -40,7 +41,17 @@ Le serveur Eureka est activé par `@EnableEurekaServer`. Pour le démarrer :
 mvn -pl discovery-service spring-boot:run
 ```
 
-Console Eureka : <http://localhost:8761>. Les applications métier seront configurées comme clients Eureka dans l'étape suivante de l'infrastructure.
+Console Eureka : <http://localhost:8761>. Les applications métier et le chatbot s'enregistrent comme clients Eureka.
+
+## Services techniques (étape 2/3) : Gateway Service
+
+Les services métier et le chatbot s'enregistrent auprès d'Eureka. Démarre la Gateway après Eureka et les services à router :
+
+```powershell
+mvn -pl gateway-service spring-boot:run
+```
+
+La Gateway écoute sur le port `8080`. Elle route les requêtes `GET` vers les query-sides, les commandes `POST`, `PUT`, `PATCH` et `DELETE` vers les command-sides, et `/api/chat` vers le chatbot.
 
 ## Tests du service bénéficiaires
 

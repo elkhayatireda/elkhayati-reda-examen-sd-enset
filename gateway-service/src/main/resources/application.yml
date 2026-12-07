@@ -1,0 +1,40 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    gateway:
+      routes:
+        - id: beneficiary-commands
+          uri: lb://beneficiary-command-side
+          predicates:
+            - Path=/api/beneficiaries/**
+            - Method=POST,PUT,DELETE
+        - id: beneficiary-queries
+          uri: lb://beneficiary-query-side
+          predicates:
+            - Path=/api/beneficiaries/**
+            - Method=GET
+        - id: transfer-commands
+          uri: lb://transfer-command-side
+          predicates:
+            - Path=/api/transfers/**
+            - Method=POST,PATCH
+        - id: transfer-queries
+          uri: lb://transfer-query-side
+          predicates:
+            - Path=/api/transfers/**
+            - Method=GET
+        - id: chat-bot
+          uri: lb://chat-bot-service
+          predicates:
+            - Path=/api/chat/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
