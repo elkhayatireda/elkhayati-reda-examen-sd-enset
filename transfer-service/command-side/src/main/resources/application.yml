@@ -1,0 +1,8 @@
+server:
+  port: ${SERVER_PORT:8083}
+spring:
+  application:
+    name: transfer-command-side
+axon:
+  axonserver:
+    servers: ${AXON_SERVER:localhost:8124}

@@ -13,6 +13,8 @@
         <module>common-api</module>
         <module>beneficiary-service/command-side</module>
         <module>beneficiary-service/query-side</module>
+        <module>transfer-service/command-side</module>
+        <module>transfer-service/query-side</module>
     </modules>
 
     <name>Banking CQRS Event Sourcing POC</name>
