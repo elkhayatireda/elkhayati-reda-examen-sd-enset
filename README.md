@@ -74,13 +74,39 @@ Les tests couvrent les événements de création/modification/suppression, les v
 
 ## Chatbot MCP
 
-Le `chat-bot-service` utilise Spring AI avec OpenAI et se connecte aux serveurs MCP en lecture seule exposés par les query-sides bénéficiaires (`8082`) et virements (`8084`). Son endpoint est `POST http://localhost:8085/api/chat` avec `{"message":"Liste mes bénéficiaires"}`.
+Le `chat-bot-service` utilise Spring AI avec Ollama local et se connecte aux serveurs MCP en lecture seule exposés par les query-sides bénéficiaires (`8082`) et virements (`8084`). Son endpoint est `POST http://localhost:8085/api/chat` avec `{"message":"Liste mes bénéficiaires"}`. Aucune clé API OpenAI n'est requise.
 
-Définis `OPENAI_API_KEY` dans l'environnement avant le démarrage ; ne place jamais une clé dans le code ou dans Git. Démarre Axon Server et les deux query-sides, puis lance le chatbot :
+Pour une exécution sans Docker, vérifie qu'Ollama tourne sur ta machine, puis télécharge le modèle :
 
 ```powershell
-$env:OPENAI_API_KEY = "<nouvelle-clé-OpenAI>"
+ollama pull qwen2.5:3b
 mvn -pl chat-bot-service spring-boot:run
 ```
 
-La clé partagée dans la conversation doit être révoquée et remplacée avant utilisation.
+L'application utilise par défaut Ollama à `http://localhost:11434`. Tu peux remplacer le modèle avec la variable `OLLAMA_MODEL`.
+
+## Pipeline DevOps et déploiement Docker
+
+Le `Dockerfile` racine construit un module Spring Boot par build argument. `docker-compose.yml` orchestre Axon Server, Eureka, Config Server, les services métier, le chatbot et la Gateway. Les projections utilisent H2 en mémoire pour cette POC ; Axon Server conserve les événements dans les volumes Docker.
+
+Télécharge le modèle avec l'Ollama installé sur ta machine, puis démarre l'application complète :
+
+```powershell
+Copy-Item .env.example .env
+ollama pull qwen2.5:3b
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+docker compose logs -f gateway-service
+```
+
+Le modèle par défaut est `qwen2.5:3b`; tu peux le modifier avec `OLLAMA_MODEL` dans `.env`. Le chatbot conteneurisé joint Ollama sur Windows via `http://host.docker.internal:11434`. La console Eureka est sur `http://localhost:8761`, le Config Server sur `http://localhost:8888`, Axon Server sur `http://localhost:8024`, et l'API Gateway sur `http://localhost:8080`.
+
+Le workflow `.github/workflows/ci-cd.yml` lance `mvn clean verify` pour les push et pull requests. Lorsqu'un tag de version `v*.*.*` est poussé après réussite du build et des tests, il construit et publie les images de tous les services dans GitHub Container Registry (GHCR).
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Les images publiées constituent les artefacts de déploiement ; sur le serveur cible, Ollama doit être installé et écouter sur le port `11434`. Configure `OLLAMA_MODEL` dans `.env`, définis `IMAGE_PREFIX` et `IMAGE_TAG`, télécharge le modèle avec `ollama pull qwen2.5:3b`, puis déploie avec `docker compose pull` et `docker compose up -d --no-build`. L'adresse du serveur n'étant pas fournie, le workflow ne se connecte pas à un hôte de production.

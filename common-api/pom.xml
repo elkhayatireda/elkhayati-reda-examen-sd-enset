@@ -6,6 +6,8 @@
     <artifactId>common-api</artifactId>
     <dependencies>
         <dependency><groupId>org.axonframework</groupId><artifactId>axon-messaging</artifactId></dependency>
+        <!-- @TargetAggregateIdentifier lives in Axon's modelling module. -->
+        <dependency><groupId>org.axonframework</groupId><artifactId>axon-modelling</artifactId></dependency>
         <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-annotations</artifactId></dependency>
     </dependencies>
 </project>

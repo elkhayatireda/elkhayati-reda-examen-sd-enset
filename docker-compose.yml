@@ -1,0 +1,172 @@
+services:
+  axon-server:
+    image: docker.axoniq.io/axoniq/axonserver:2025.2.14-jdk-17-nonroot-hardened
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+    ports:
+      - "8024:8024"
+      - "8124:8124"
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+    restart: unless-stopped
+
+  discovery-service:
+    image: ${IMAGE_PREFIX:-local/banking-cqrs-poc}/discovery-service:${IMAGE_TAG:-dev}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MAVEN_MODULE: discovery-service
+        SERVICE_PATH: discovery-service
+    environment:
+      SERVER_PORT: 8761
+      CONFIG_SERVER_URL: http://config-service:8888
+      EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
+    ports:
+      - "8761:8761"
+    depends_on:
+      - config-service
+    restart: unless-stopped
+
+  config-service:
+    image: ${IMAGE_PREFIX:-local/banking-cqrs-poc}/config-service:${IMAGE_TAG:-dev}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MAVEN_MODULE: config-service
+        SERVICE_PATH: config-service
+    environment:
+      SERVER_PORT: 8888
+      EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
+    ports:
+      - "8888:8888"
+    restart: unless-stopped
+
+  beneficiary-command-side:
+    image: ${IMAGE_PREFIX:-local/banking-cqrs-poc}/beneficiary-command-side:${IMAGE_TAG:-dev}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MAVEN_MODULE: beneficiary-service/command-side
+        SERVICE_PATH: beneficiary-service/command-side
+    environment:
+      SERVER_PORT: 8081
+      AXON_SERVER: axon-server:8124
+      EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
+      CONFIG_SERVER_URL: http://config-service:8888
+    depends_on:
+      - axon-server
+      - discovery-service
+      - config-service
+    restart: unless-stopped
+
+  beneficiary-query-side:
+    image: ${IMAGE_PREFIX:-local/banking-cqrs-poc}/beneficiary-query-side:${IMAGE_TAG:-dev}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MAVEN_MODULE: beneficiary-service/query-side
+        SERVICE_PATH: beneficiary-service/query-side
+    environment:
+      SERVER_PORT: 8082
+      AXON_SERVER: axon-server:8124
+      EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
+      CONFIG_SERVER_URL: http://config-service:8888
+    depends_on:
+      - axon-server
+      - discovery-service
+      - config-service
+    restart: unless-stopped
+
+  transfer-command-side:
+    image: ${IMAGE_PREFIX:-local/banking-cqrs-poc}/transfer-command-side:${IMAGE_TAG:-dev}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MAVEN_MODULE: transfer-service/command-side
+        SERVICE_PATH: transfer-service/command-side
+    environment:
+      SERVER_PORT: 8083
+      AXON_SERVER: axon-server:8124
+      EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
+      CONFIG_SERVER_URL: http://config-service:8888
+    depends_on:
+      - axon-server
+      - discovery-service
+      - config-service
+    restart: unless-stopped
+
+  transfer-query-side:
+    image: ${IMAGE_PREFIX:-local/banking-cqrs-poc}/transfer-query-side:${IMAGE_TAG:-dev}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MAVEN_MODULE: transfer-service/query-side
+        SERVICE_PATH: transfer-service/query-side
+    environment:
+      SERVER_PORT: 8084
+      AXON_SERVER: axon-server:8124
+      EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
+      CONFIG_SERVER_URL: http://config-service:8888
+    depends_on:
+      - axon-server
+      - discovery-service
+      - config-service
+    restart: unless-stopped
+
+  chat-bot-service:
+    image: ${IMAGE_PREFIX:-local/banking-cqrs-poc}/chat-bot-service:${IMAGE_TAG:-dev}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MAVEN_MODULE: chat-bot-service
+        SERVICE_PATH: chat-bot-service
+    environment:
+      SERVER_PORT: 8085
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
+      CONFIG_SERVER_URL: http://config-service:8888
+      BENEFICIARY_MCP_URL: http://beneficiary-query-side:8082
+      TRANSFER_MCP_URL: http://transfer-query-side:8084
+    depends_on:
+      - discovery-service
+      - config-service
+      - beneficiary-query-side
+      - transfer-query-side
+    restart: unless-stopped
+
+  gateway-service:
+    image: ${IMAGE_PREFIX:-local/banking-cqrs-poc}/gateway-service:${IMAGE_TAG:-dev}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MAVEN_MODULE: gateway-service
+        SERVICE_PATH: gateway-service
+    environment:
+      SERVER_PORT: 8080
+      EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
+      CONFIG_SERVER_URL: http://config-service:8888
+    ports:
+      - "8080:8080"
+    depends_on:
+      - discovery-service
+      - config-service
+      - beneficiary-command-side
+      - beneficiary-query-side
+      - transfer-command-side
+      - transfer-query-side
+      - chat-bot-service
+    restart: unless-stopped
+
+volumes:
+  axon-data:
+  axon-events:
