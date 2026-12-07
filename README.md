@@ -13,6 +13,7 @@ Le parent Maven, le module partagé `common-api`, ainsi que les services bénéf
 - Virements : `command-side` (agrégat Axon, création et transitions d'état, vérification du solde simulée) et `query-side` (projection JPA/H2 et lectures).
 - Virements : modules `command-side` et `query-side`.
 - Services techniques : API Gateway réactive, Discovery Service et chatbot MCP.
+- Discovery Service : serveur Eureka autonome sur le port `8761`.
 - Axon Server : bus événementiel et Event Store ; PostgreSQL ou H2 pour les projections.
 - Frontend : Angular ou React, selon le choix demandé dans la suite de l'examen.
 
@@ -30,6 +31,16 @@ mvn validate
 ```
 
 Les versions Spring Boot et Spring Cloud sont définies dans le parent afin de garder une combinaison cohérente pour les futurs modules.
+
+## Services techniques (étape 1/3) : Discovery Service
+
+Le serveur Eureka est activé par `@EnableEurekaServer`. Pour le démarrer :
+
+```powershell
+mvn -pl discovery-service spring-boot:run
+```
+
+Console Eureka : <http://localhost:8761>. Les applications métier seront configurées comme clients Eureka dans l'étape suivante de l'infrastructure.
 
 ## Tests du service bénéficiaires
 

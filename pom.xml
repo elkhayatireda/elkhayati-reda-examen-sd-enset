@@ -16,6 +16,7 @@
         <module>transfer-service/command-side</module>
         <module>transfer-service/query-side</module>
         <module>chat-bot-service</module>
+        <module>discovery-service</module>
     </modules>
 
     <name>Banking CQRS Event Sourcing POC</name>
