@@ -1,0 +1,16 @@
+server:
+  port: ${SERVER_PORT:8082}
+spring:
+  application:
+    name: beneficiary-query-side
+  datasource:
+    url: jdbc:h2:mem:beneficiaries;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+axon:
+  axonserver:
+    servers: ${AXON_SERVER:localhost:8124}

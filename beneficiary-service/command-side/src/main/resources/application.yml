@@ -1,0 +1,8 @@
+server:
+  port: ${SERVER_PORT:8081}
+spring:
+  application:
+    name: beneficiary-command-side
+axon:
+  axonserver:
+    servers: ${AXON_SERVER:localhost:8124}
