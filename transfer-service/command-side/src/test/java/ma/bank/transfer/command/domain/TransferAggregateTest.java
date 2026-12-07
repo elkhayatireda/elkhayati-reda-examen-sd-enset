@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.axonframework.test.matchers.Matchers.*;
 
 class TransferAggregateTest {
     private AggregateTestFixture<TransferAggregate> fixture;
@@ -26,13 +27,16 @@ class TransferAggregateTest {
         fixture.givenNoPriorActivity().when(invalid).expectException(IllegalArgumentException.class);
     }
     @Test void pendingTransferCanExecute() {
-        fixture.given(created()).when(new ExecuteTransferCommand(id)).expectSuccessfulHandlerExecution().expectEventsMatching(events -> events.get(0).getPayload() instanceof TransferExecutedEvent);
+        fixture.given(created()).when(new ExecuteTransferCommand(id)).expectSuccessfulHandlerExecution()
+                .expectEventsMatching(payloadsMatching(exactSequenceOf(matches(event -> event instanceof TransferExecutedEvent), andNoMore())));
     }
     @Test void pendingTransferCanReject() {
-        fixture.given(created()).when(new RejectTransferCommand(id,"Compte bloqué")).expectSuccessfulHandlerExecution().expectEventsMatching(events -> events.get(0).getPayload() instanceof TransferRejectedEvent);
+        fixture.given(created()).when(new RejectTransferCommand(id,"Compte bloqué")).expectSuccessfulHandlerExecution()
+                .expectEventsMatching(payloadsMatching(exactSequenceOf(matches(event -> event instanceof TransferRejectedEvent), andNoMore())));
     }
     @Test void pendingTransferCanCancel() {
-        fixture.given(created()).when(new CancelTransferCommand(id)).expectSuccessfulHandlerExecution().expectEventsMatching(events -> events.get(0).getPayload() instanceof TransferCanceledEvent);
+        fixture.given(created()).when(new CancelTransferCommand(id)).expectSuccessfulHandlerExecution()
+                .expectEventsMatching(payloadsMatching(exactSequenceOf(matches(event -> event instanceof TransferCanceledEvent), andNoMore())));
     }
     @Test void executedTransferCannotBeCanceled() {
         fixture.given(created(), new TransferExecutedEvent(id,date)).when(new CancelTransferCommand(id)).expectException(IllegalStateException.class);

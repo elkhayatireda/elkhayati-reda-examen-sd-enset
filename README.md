@@ -17,7 +17,7 @@ Le parent Maven, le module partagé `common-api`, ainsi que les services bénéf
 - Gateway Service : passerelle Spring Cloud Gateway réactive sur le port `8080`, avec routes explicites et résolution `lb://` via Eureka.
 - Config Service : serveur Spring Cloud Config sur le port `8888`, avec fichiers centralisés en mode `native` sous `config-service/src/main/resources/config-repo`.
 - Axon Server : bus événementiel et Event Store ; PostgreSQL ou H2 pour les projections.
-- Frontend : Angular ou React, selon le choix demandé dans la suite de l'examen.
+- Frontend : interface Angular simple pour les bénéficiaires, les virements et le chatbot, servie par Nginx et raccordée à la Gateway.
 
 Chaque microservice métier conservera ses propres modèles de commande et de lecture. Les projections seront mises à jour à partir des événements, conformément à CQRS et Event Sourcing.
 
@@ -79,7 +79,7 @@ Le `chat-bot-service` utilise Spring AI avec Ollama local et se connecte aux ser
 Pour une exécution sans Docker, vérifie qu'Ollama tourne sur ta machine, puis télécharge le modèle :
 
 ```powershell
-ollama pull qwen2.5:3b
+ollama pull qwen:0.5b
 mvn -pl chat-bot-service spring-boot:run
 ```
 
@@ -87,26 +87,26 @@ L'application utilise par défaut Ollama à `http://localhost:11434`. Tu peux re
 
 ## Pipeline DevOps et déploiement Docker
 
-Le `Dockerfile` racine construit un module Spring Boot par build argument. `docker-compose.yml` orchestre Axon Server, Eureka, Config Server, les services métier, le chatbot et la Gateway. Les projections utilisent H2 en mémoire pour cette POC ; Axon Server conserve les événements dans les volumes Docker.
+Le `Dockerfile` racine construit un module Spring Boot par build argument. `docker-compose.yml` orchestre Axon Server, Eureka, Config Server, les services métier, le chatbot, la Gateway et le frontend Angular. Les projections utilisent H2 en mémoire pour cette POC ; Axon Server conserve les événements dans les volumes Docker.
 
 Télécharge le modèle avec l'Ollama installé sur ta machine, puis démarre l'application complète :
 
 ```powershell
 Copy-Item .env.example .env
-ollama pull qwen2.5:3b
+ollama pull qwen:0.5b
 docker compose config --quiet
 docker compose up --build -d
 docker compose ps
 docker compose logs -f gateway-service
 ```
 
-Le modèle par défaut est `qwen2.5:3b`; tu peux le modifier avec `OLLAMA_MODEL` dans `.env`. Le chatbot conteneurisé joint Ollama sur Windows via `http://host.docker.internal:11434`. La console Eureka est sur `http://localhost:8761`, le Config Server sur `http://localhost:8888`, Axon Server sur `http://localhost:8024`, et l'API Gateway sur `http://localhost:8080`.
+Le modèle par défaut est `qwen:0.5b`; tu peux le modifier avec `OLLAMA_MODEL` dans `.env`. Le chatbot conteneurisé joint Ollama sur Windows via `http://host.docker.internal:11434`. Ouvre l'interface Angular sur <http://localhost:4200> ; elle appelle la Gateway par le proxy Nginx. La console Eureka est sur <http://localhost:8761>, le Config Server sur <http://localhost:8888>, Axon Server sur <http://localhost:8024>, et l'API Gateway sur <http://localhost:8080>.
 
-Le workflow `.github/workflows/ci-cd.yml` lance `mvn clean verify` pour les push et pull requests. Lorsqu'un tag de version `v*.*.*` est poussé après réussite du build et des tests, il construit et publie les images de tous les services dans GitHub Container Registry (GHCR).
+Le workflow `.github/workflows/ci-cd.yml` lance `mvn clean verify` et compile le frontend Angular pour les push et pull requests. Lorsqu'un tag de version `v*.*.*` est poussé après réussite des vérifications, il construit et publie les images des services backend et du frontend dans GitHub Container Registry (GHCR).
 
 ```powershell
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Les images publiées constituent les artefacts de déploiement ; sur le serveur cible, Ollama doit être installé et écouter sur le port `11434`. Configure `OLLAMA_MODEL` dans `.env`, définis `IMAGE_PREFIX` et `IMAGE_TAG`, télécharge le modèle avec `ollama pull qwen2.5:3b`, puis déploie avec `docker compose pull` et `docker compose up -d --no-build`. L'adresse du serveur n'étant pas fournie, le workflow ne se connecte pas à un hôte de production.
+Les images publiées constituent les artefacts de déploiement ; sur le serveur cible, Ollama doit être installé et écouter sur le port `11434`. Configure `OLLAMA_MODEL` dans `.env`, définis `IMAGE_PREFIX` et `IMAGE_TAG`, télécharge le modèle avec `ollama pull qwen:0.5b`, puis déploie avec `docker compose pull` et `docker compose up -d --no-build`. L'adresse du serveur n'étant pas fournie, le workflow ne se connecte pas à un hôte de production.

@@ -131,7 +131,7 @@ services:
     environment:
       SERVER_PORT: 8085
       OLLAMA_BASE_URL: http://host.docker.internal:11434
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen:0.5b}
       EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
       CONFIG_SERVER_URL: http://config-service:8888
       BENEFICIARY_MCP_URL: http://beneficiary-query-side:8082
@@ -165,6 +165,17 @@ services:
       - transfer-command-side
       - transfer-query-side
       - chat-bot-service
+    restart: unless-stopped
+
+  frontend:
+    image: ${IMAGE_PREFIX:-local/banking-cqrs-poc}/frontend:${IMAGE_TAG:-dev}
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "4200:80"
+    depends_on:
+      - gateway-service
     restart: unless-stopped
 
 volumes:

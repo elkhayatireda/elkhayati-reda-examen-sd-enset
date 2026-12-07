@@ -1,9 +1,27 @@
+# syntax=docker/dockerfile:1
 FROM maven:3.9.11-eclipse-temurin-21 AS build
 WORKDIR /workspace
 ARG MAVEN_MODULE
 ARG SERVICE_PATH
 COPY . .
-RUN mvn -B -ntp -pl "${MAVEN_MODULE}" -am -DskipTests package
+RUN printf '%s\n' \
+    '<settings>' \
+    '  <mirrors>' \
+    '    <mirror>' \
+    '      <id>google-maven-central</id>' \
+    '      <mirrorOf>central</mirrorOf>' \
+    '      <url>https://maven-central.storage-download.googleapis.com/maven2</url>' \
+    '    </mirror>' \
+    '  </mirrors>' \
+    '</settings>' > /tmp/maven-settings.xml
+RUN --mount=type=cache,target=/root/.m2,sharing=locked \
+    mvn -B -ntp -s /tmp/maven-settings.xml \
+    -Dmaven.artifact.threads=2 \
+    -Daether.connector.basic.threads=2 \
+    -Daether.transport.http.retryHandler.count=6 \
+    -Daether.transport.http.retryHandler.interval=3000 \
+    -Daether.transport.http.retryHandler.serviceUnavailable=429,500,502,503,504 \
+    -pl "${MAVEN_MODULE}" -am -DskipTests package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app

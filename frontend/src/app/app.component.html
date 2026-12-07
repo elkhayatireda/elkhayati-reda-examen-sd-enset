@@ -1,0 +1,108 @@
+<header class="topbar">
+  <div class="brand-mark">B</div>
+  <div>
+    <strong>Banque Démo</strong>
+    <span> Espace client</span>
+  </div>
+  <button class="refresh" type="button" (click)="reload()" [disabled]="busy">Actualiser</button>
+</header>
+
+<main class="page">
+  <section class="intro">
+    <div>
+      <p class="eyebrow">ESPACE BANCAIRE</p>
+      <h1>Bonjour, bienvenue</h1>
+      <p>Gérez vos bénéficiaires et suivez vos virements depuis un seul endroit.</p>
+    </div>
+    <div class="summary"><span>Bénéficiaires</span><strong>{{ beneficiaries.length }}</strong></div>
+    <div class="summary"><span>Virements</span><strong>{{ transfers.length }}</strong></div>
+  </section>
+
+  <p *ngIf="notice" class="notice" role="status">{{ notice }}</p>
+  <p *ngIf="error" class="error" role="alert">{{ error }}</p>
+
+  <section class="columns">
+    <div class="column">
+      <article class="card">
+        <div class="card-heading"><div><p class="eyebrow">DESTINATAIRES</p><h2>Bénéficiaires</h2></div></div>
+        <form (ngSubmit)="createBeneficiary()">
+          <div class="form-row">
+            <label>Prénom<input name="firstName" [(ngModel)]="beneficiaryForm.firstName" required></label>
+            <label>Nom<input name="lastName" [(ngModel)]="beneficiaryForm.lastName" required></label>
+          </div>
+          <label>RIB<input name="rib" [(ngModel)]="beneficiaryForm.rib" inputmode="numeric" minlength="24" maxlength="24" required placeholder="24 chiffres"></label>
+          <label>Type de personne
+            <select name="personType" [(ngModel)]="beneficiaryForm.personType">
+              <option value="PHYSICAL">Physique</option><option value="LEGAL">Morale</option>
+            </select>
+          </label>
+          <button class="primary" type="submit" [disabled]="busy">Ajouter le bénéficiaire</button>
+        </form>
+        <div class="list" *ngIf="beneficiaries.length; else noBeneficiaries">
+          <div class="list-row" *ngFor="let beneficiary of beneficiaries">
+            <div class="avatar">{{ beneficiary.firstName.charAt(0) }}{{ beneficiary.lastName.charAt(0) }}</div>
+            <div class="list-main"><strong>{{ beneficiary.firstName }} {{ beneficiary.lastName }}</strong><small>{{ beneficiary.rib }}</small></div>
+            <span class="tag">{{ beneficiary.personType === 'PHYSICAL' ? 'Physique' : 'Morale' }}</span>
+          </div>
+        </div>
+        <ng-template #noBeneficiaries><p class="empty">Aucun bénéficiaire pour le moment.</p></ng-template>
+      </article>
+
+      <article class="card chat-card">
+        <div class="card-heading"><div><p class="eyebrow">ASSISTANT</p><h2>Une question ?</h2></div><span class="online-dot"></span></div>
+        <p class="muted">Posez une question sur vos bénéficiaires ou vos virements.</p>
+        <form class="chat-form" (ngSubmit)="askAssistant()">
+          <input name="chatMessage" [(ngModel)]="chatMessage" placeholder="Ex. Quels sont mes virements ?" required>
+          <button class="primary" type="submit" [disabled]="busy">Envoyer</button>
+        </form>
+        <div *ngIf="chatAnswer" class="answer"><strong>Assistant</strong><p>{{ chatAnswer }}</p></div>
+      </article>
+    </div>
+
+    <div class="column">
+      <article class="card">
+        <div class="card-heading"><div><p class="eyebrow">NOUVELLE OPÉRATION</p><h2>Créer un virement</h2></div></div>
+        <form (ngSubmit)="createTransfer()">
+          <label>Bénéficiaire
+            <select name="beneficiaryId" [(ngModel)]="transferForm.beneficiaryId" required>
+              <option value="" disabled>Choisir un bénéficiaire</option>
+              <option *ngFor="let beneficiary of beneficiaries" [value]="beneficiary.id">{{ beneficiary.firstName }} {{ beneficiary.lastName }}</option>
+            </select>
+          </label>
+          <label>RIB du compte débité<input name="debitAccountRib" [(ngModel)]="transferForm.debitAccountRib" required></label>
+          <div class="form-row">
+            <label>Montant (DH)<input name="amount" [(ngModel)]="transferForm.amount" type="number" min="100.01" step="0.01" required></label>
+            <label>Type<select name="type" [(ngModel)]="transferForm.type"><option value="NORMAL">Normal</option><option value="INSTANT">Instantané</option></select></label>
+          </div>
+          <div class="form-row">
+            <label>Description<input name="description" [(ngModel)]="transferForm.description"></label>
+            <label>Date<input name="date" [(ngModel)]="transferForm.date" type="datetime-local" required></label>
+          </div>
+          <button class="primary" type="submit" [disabled]="busy || !beneficiaries.length">Créer le virement</button>
+          <small class="hint">Le montant doit dépasser 100 DH. Solde simulé : 10 000 DH.</small>
+        </form>
+      </article>
+
+      <article class="card">
+        <div class="card-heading"><div><p class="eyebrow">HISTORIQUE</p><h2>Virements</h2></div></div>
+        <div class="transfer-list" *ngIf="transfers.length; else noTransfers">
+          <div class="transfer-row" *ngFor="let transfer of transfers">
+            <div class="transfer-info">
+              <div><strong>{{ transfer.amount | number:'1.2-2' }} DH</strong><span class="status" [ngClass]="transfer.status.toLowerCase()">{{ transfer.status }}</span></div>
+              <small>{{ beneficiaryName(transfer.beneficiaryId) }} · {{ transfer.description || transfer.type }}</small>
+              <small>{{ transfer.date | date:'short' }}</small>
+            </div>
+            <div class="actions" *ngIf="transfer.status === 'PENDING'">
+              <button type="button" (click)="transition(transfer, 'execute')" [disabled]="busy" title="Exécuter">✓</button>
+              <button type="button" (click)="transition(transfer, 'reject')" [disabled]="busy" title="Rejeter">×</button>
+              <button type="button" (click)="transition(transfer, 'cancel')" [disabled]="busy" title="Annuler">↶</button>
+            </div>
+          </div>
+        </div>
+        <ng-template #noTransfers><p class="empty">Aucun virement pour le moment.</p></ng-template>
+      </article>
+    </div>
+  </section>
+
+  <footer>Démo académique · Les virements ne déclenchent aucun mouvement bancaire réel.</footer>
+</main>
