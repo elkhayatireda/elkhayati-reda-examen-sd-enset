@@ -11,6 +11,12 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+  ai:
+    mcp:
+      server:
+        name: beneficiary-query-mcp
+        version: 1.0.0
+        protocol: SSE
 axon:
   axonserver:
     servers: ${AXON_SERVER:localhost:8124}

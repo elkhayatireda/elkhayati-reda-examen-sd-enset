@@ -38,3 +38,16 @@ mvn -pl beneficiary-service/command-side,beneficiary-service/query-side -am test
 ```
 
 Les tests couvrent les événements de création/modification/suppression, les validations métier, la simulation du contrôle du RIB et la projection H2.
+
+## Chatbot MCP
+
+Le `chat-bot-service` utilise Spring AI avec OpenAI et se connecte aux serveurs MCP en lecture seule exposés par les query-sides bénéficiaires (`8082`) et virements (`8084`). Son endpoint est `POST http://localhost:8085/api/chat` avec `{"message":"Liste mes bénéficiaires"}`.
+
+Définis `OPENAI_API_KEY` dans l'environnement avant le démarrage ; ne place jamais une clé dans le code ou dans Git. Démarre Axon Server et les deux query-sides, puis lance le chatbot :
+
+```powershell
+$env:OPENAI_API_KEY = "<nouvelle-clé-OpenAI>"
+mvn -pl chat-bot-service spring-boot:run
+```
+
+La clé partagée dans la conversation doit être révoquée et remplacée avant utilisation.
